@@ -105,10 +105,13 @@ def _gemini_contents(messages: list[dict]) -> list[dict]:
                 result = json.loads(message.get("content", "{}"))
             except json.JSONDecodeError:
                 result = {"result": message.get("content", "")}
-            contents.append({
-                "role": "user",
-                "parts": [{"functionResponse": {"name": message.get("name", ""), "response": result}}],
-            })
+            response_part = {"functionResponse": {"name": message.get("name", ""), "response": result}}
+            # Multiple results belonging to one model turn should be returned
+            # as parts of one user content block.
+            if contents and contents[-1].get("role") == "user" and all("functionResponse" in part for part in contents[-1].get("parts", [])):
+                contents[-1]["parts"].append(response_part)
+            else:
+                contents.append({"role": "user", "parts": [response_part]})
     return contents
 
 
