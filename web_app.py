@@ -35,33 +35,30 @@ HTML = """<!doctype html>
     .quick { display:grid; gap:9px; } .quick h3 { margin:0 0 3px; font-size:13px; } .quick button { text-align:left; background:#14243a; color:#c9d7e9; border:1px solid var(--line); font-size:12px; font-weight:600; } .quick button:hover { border-color:#56789e; }
     #result { display:none; margin-top:14px; } .answer { white-space:pre-wrap; line-height:1.65; font-size:16px; } .meta { margin-top:17px; padding-top:14px; border-top:1px solid var(--line); color:var(--muted); font-size:12px; line-height:1.6; } code { color:var(--mint); }
     @media (max-width:760px) { .shell { display:block; } aside { border-right:0; border-bottom:1px solid var(--line); padding:18px; } .school,nav,.side-note { display:none; } main { padding:30px 18px; } .top { margin-bottom:42px; } .workspace { grid-template-columns:1fr; } }
+    .chat-shell { display:grid; grid-template-columns:245px minmax(0,1fr); min-height:100vh; }
+    .chat-side { padding:22px 16px; border-right:1px solid var(--line); background:#0b1525e8; }
+    .chat-main { display:grid; grid-template-rows:auto 1fr auto; min-height:100vh; }
+    .chat-header { padding:19px 28px; border-bottom:1px solid var(--line); background:#0d1727cc; }
+    .chat-header strong { font-size:16px; } .chat-header small { display:block; color:var(--muted); margin-top:4px; }
+    .chat-messages { overflow:auto; padding:34px clamp(18px,8vw,120px); }
+    .welcome { max-width:650px; margin:8vh auto 0; text-align:center; } .welcome h1 { margin:18px 0 10px; font-size:clamp(29px,4vw,46px); } .welcome p { color:var(--muted); line-height:1.55; }
+    .bubble-row { display:flex; gap:10px; max-width:800px; margin:0 auto 24px; } .bubble-row.user { flex-direction:row-reverse; } .avatar { display:grid; place-items:center; flex:0 0 30px; width:30px; height:30px; border-radius:10px; background:var(--mint); color:#062219; font-size:12px; font-weight:900; } .user .avatar { background:#294b73; color:white; }
+    .bubble { max-width:calc(100% - 42px); padding:13px 16px; border:1px solid var(--line); border-radius:16px; background:#111d2e; } .user .bubble { background:#1a304c; border-color:#31557e; } .bubble-text { white-space:pre-wrap; line-height:1.6; } .bubble-meta { margin-top:12px; padding-top:10px; border-top:1px solid #2b3e57; color:var(--muted); font-size:11px; line-height:1.6; } .source { color:var(--mint); font-family:monospace; }
+    .composer-wrap { padding:14px 28px 18px; border-top:1px solid var(--line); background:#0c1625ee; } .composer { display:flex; gap:9px; max-width:800px; margin:auto; padding:8px 9px 8px 14px; border:1px solid #3a5372; border-radius:15px; background:#0a1423; } .composer:focus-within { border-color:var(--blue); } .composer textarea { flex:1; min-height:27px; max-height:130px; resize:none; border:0; outline:0; background:transparent; color:var(--ink); } .send { width:37px; height:37px; border:0; border-radius:10px; background:var(--mint); color:#062219; font-weight:900; } .send:disabled { opacity:.5; } .hint { max-width:800px; margin:7px auto 0; color:#71839b; font-size:10px; }
+    .quick { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin-top:23px; } .quick button { padding:9px 12px; border:1px solid var(--line); border-radius:9px; background:#111e31; color:#c7d5e8; font-size:12px; }
+    .typing { color:var(--muted); font-size:13px; } .typing i { display:inline-block; width:5px; height:5px; margin:0 2px; border-radius:50%; background:var(--mint); }
+    details { margin-top:9px; color:var(--muted); font-size:11px; } pre { max-width:100%; overflow:auto; padding:8px; background:#09121f; white-space:pre-wrap; }
+    @media (max-width:760px) { .chat-shell { display:block; } .chat-side { display:none; } .chat-main { min-height:100vh; } .chat-header { padding:16px; } .chat-messages { padding:25px 14px; } .composer-wrap { padding:12px 14px 16px; } }
   </style>
 </head>
 <body>
-<div class="shell"><aside><div class="brand"><div class="mark">A</div> CareerPilot</div><div class="school">ATLAS SKILLTECH UNIVERSITY</div><nav><a class="active" href="#ask">Ask Assistant</a><a href="#policies">Policy Library <span>14</span></a><a href="#tools">Live Tools <span>7</span></a></nav><div class="side-note"><div class="online">● System ready</div><br>Grounded in university policies and connected to guarded placement-cell tools.</div></aside><main><div class="top"><div class="kicker">Student support workspace</div><div class="top-right">Local demo · v2.0</div></div><h1>Make your next career move with clarity.</h1><p class="intro">Ask about placement policies, eligibility, company drives, applications, or support. CareerPilot checks evidence before it answers.</p><div class="stats"><div class="stat"><b>14</b><span>Policy documents</span></div><div class="stat"><b>7</b><span>Connected tools</span></div><div class="stat"><b>100%</b><span>Grounded responses</span></div></div><div class="workspace" id="ask"><section class="card"><div class="label">Ask CareerPilot <small>Natural language is fine</small></div><textarea id="query" placeholder="e.g. What is the status of the NimbusSoft drive?"></textarea><div class="actions"><div id="status">Ready when you are.</div><button id="ask">Ask CareerPilot</button></div><div id="result" class="card"><div id="answer" class="answer"></div><div class="meta">Evidence source: <code id="source"></code><br><span id="reasoning"></span></div></div></section><section class="card quick"><h3>Try a question</h3><button data-question="What are the basic eligibility rules to sit for placements?">Placement eligibility</button><button data-question="What is the status of the NimbusSoft drive?">Drive status</button><button data-question="Am I eligible for placements? My ID is P3003.">Check eligibility</button><button data-question="Can I register?">Ask for clarification</button></section></div></main></div>
+<div class="chat-shell"><aside class="chat-side"><div class="brand"><div class="mark">A</div> CareerPilot</div><div class="school">ATLAS SKILLTECH UNIVERSITY</div><button class="new-chat" id="new-chat">＋ New conversation</button><div class="side-label">Workspace</div><div class="side-link active">✦ Placement assistant</div><div class="side-link">▣ Policy library · 14 docs</div><div class="side-link">◉ Live tools · 7 connected</div><div class="safe-card"><div class="online">● System ready</div><br>Grounded in university policies and verified backend results.</div></aside><section class="chat-main"><header class="chat-header"><strong>Placement Cell Assistant</strong><small>Ask about policies, eligibility, drives, applications, and support</small></header><main class="chat-messages" id="messages"><div class="welcome" id="welcome"><div class="mark" style="margin:auto">✦</div><h1>How can I help today?</h1><p>I can explain university policies, check live placement information, and safely assist with supported actions.</p><div class="quick"><button data-question="What are the basic eligibility rules to sit for placements?">Placement eligibility</button><button data-question="What is the status of the NimbusSoft drive?">Drive status</button><button data-question="Am I eligible for placements? My ID is P3003.">Check my eligibility</button><button data-question="Can I register?">Ask a question</button></div></div></main><div class="composer-wrap"><div class="composer"><textarea id="query" rows="1" placeholder="Message CareerPilot..."></textarea><button class="send" id="send" aria-label="Send">↑</button></div><div class="hint">Enter to send · Shift + Enter for a new line · Evidence is shown below every answer</div></div></section></div>
 <script>
-const button = document.querySelector('#ask');
-const query = document.querySelector('#query');
-const status = document.querySelector('#status');
-const result = document.querySelector('#result');
-document.querySelectorAll('[data-question]').forEach((item) => {
-  item.onclick = () => { query.value = item.dataset.question; query.focus(); };
-});
-button.onclick = async () => {
-  const text = query.value.trim();
-  if (!text) { status.textContent = 'Enter a question first.'; return; }
-  button.disabled = true; result.style.display = 'none'; status.textContent = 'CareerPilot is checking policies and tools...';
-  try {
-    const response = await fetch('/api/ask', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({query:text})});
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error || 'Request failed');
-    document.querySelector('#answer').textContent = data.answer;
-    document.querySelector('#source').textContent = data.source;
-    document.querySelector('#reasoning').textContent = data.confidence_or_reasoning;
-    result.style.display = 'block'; status.textContent = 'Completed.';
-  } catch (error) { status.textContent = 'Error: ' + error.message; }
-  finally { button.disabled = false; }
-};
+const messages=document.querySelector('#messages'), query=document.querySelector('#query'), send=document.querySelector('#send');
+function addMessage(kind,text,data=null){const row=document.createElement('div');row.className='bubble-row '+kind;const avatar=document.createElement('div');avatar.className='avatar';avatar.textContent=kind==='user'?'You':'A';const bubble=document.createElement('div');bubble.className='bubble';const content=document.createElement('div');content.className='bubble-text';content.textContent=text;bubble.appendChild(content);if(data){const meta=document.createElement('div');meta.className='bubble-meta';meta.innerHTML='Evidence source: <span class="source"></span><br><span class="reason"></span>';meta.querySelector('.source').textContent=data.source||'none';meta.querySelector('.reason').textContent=data.confidence_or_reasoning||'';const details=document.createElement('details');details.innerHTML='<summary>View structured output</summary><pre></pre>';details.querySelector('pre').textContent=JSON.stringify(data,null,2);meta.appendChild(details);bubble.appendChild(meta);}row.append(avatar,bubble);messages.appendChild(row);messages.scrollTop=messages.scrollHeight;}
+function typing(){const row=document.createElement('div');row.id='typing';row.className='bubble-row';row.innerHTML='<div class="avatar">A</div><div class="bubble"><div class="typing">Checking evidence …</div></div>';messages.appendChild(row);messages.scrollTop=messages.scrollHeight;}
+async function ask(){const text=query.value.trim();if(!text)return;document.querySelector('#welcome')?.remove();addMessage('user',text);query.value='';query.style.height='auto';send.disabled=true;typing();try{const response=await fetch('/api/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query:text})});const data=await response.json();if(!response.ok)throw new Error(data.error||'Request failed');document.querySelector('#typing')?.remove();addMessage('assistant',data.answer,data);}catch(error){document.querySelector('#typing')?.remove();addMessage('assistant','I could not connect to CareerPilot. Please check that the local server is running and try again.',{source:'none',confidence_or_reasoning:error.message});}finally{send.disabled=false;query.focus();}}
+send.onclick=ask;query.addEventListener('keydown',(event)=>{if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();ask();}});query.addEventListener('input',()=>{query.style.height='auto';query.style.height=Math.min(query.scrollHeight,130)+'px';});document.querySelectorAll('[data-question]').forEach((item)=>item.onclick=()=>{query.value=item.dataset.question;query.focus();});document.querySelector('#new-chat').onclick=()=>location.reload();
 </script>
 </body>
 </html>"""
@@ -87,12 +84,18 @@ class Handler(BaseHTTPRequestHandler):
             return
         try:
             size = int(self.headers.get("Content-Length", "0"))
+            if size > 10000:
+                raise ValueError("query payload is too large")
             body = json.loads(self.rfile.read(size))
             query = str(body.get("query", "")).strip()
             if not query:
                 raise ValueError("query is required")
+            if len(query) > 4000:
+                raise ValueError("query is too long")
             answer = answer_query(query, root=Path(__file__).resolve().parent)
             self._send(200, json.dumps(answer, ensure_ascii=False).encode("utf-8"), "application/json")
+        except json.JSONDecodeError:
+            self._send(400, b'{"error":"invalid JSON body"}', "application/json")
         except Exception as exc:
             self._send(400, json.dumps({"error": str(exc)}).encode("utf-8"), "application/json")
 
