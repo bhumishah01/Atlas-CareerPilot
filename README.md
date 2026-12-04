@@ -26,3 +26,15 @@ For Gemini, the default is `gemini-3.5-flash-lite`; override it with
 `MODEL_NAME` if required.
 
 The project must be run from its own folder, which contains `docs/` and the examiner-provided `tools_stub.py`.
+
+## Optional browser demo
+
+The exam submission remains the CLI above. For a local visual demonstration,
+run the following in the same terminal where the API key is set:
+
+```bash
+python3 web_app.py
+```
+
+Then open http://127.0.0.1:8000. The browser demo calls the same `answer_query`
+agent and does not bypass grounding, tool guards, or output validation.
