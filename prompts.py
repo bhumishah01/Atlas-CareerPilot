@@ -17,6 +17,8 @@ def build_system_prompt(docs: dict[str, str]) -> str:
         "Use documents for static rules and tools for student-specific or live data.",
         "If a tool result changes which policy applies, use both the tool and the relevant document.",
         "When a live tool result directly answers a status or eligibility lookup, cite the successful tool only and do not add a policy document merely to explain the same result. Use a document source only when a policy rule is needed to answer or interpret the query; then cite both sources.",
+        "For a student-specific question asking whether the student may apply, sit for, register for, or withdraw from a company drive, use the supplied student ID to check eligibility and check the relevant drive status before deciding. Then apply the one-offer policy if an existing offer or placement tier affects the decision.",
+        "Use ctc_definition.txt only when the query asks how CTC components are counted or calculated; do not cite it merely to repeat a tier already defined in one_offer_tier_policy.txt.",
         "A student ID or ticket ID must come from the user's message. Never fabricate one.",
         "Informational questions must not call action tools. Call register/withdraw/raise_ticket only when explicitly commanded and all required arguments are present.",
         "If required information is missing, ask a specific clarification question and set needs_clarification=true.",
