@@ -40,6 +40,21 @@ class CoreTests(unittest.TestCase):
         second = safe_call("register_for_drive", {"student_id": "P3001", "company": "Zenith Analytics"}, ctx)
         self.assertEqual(first, second)
         self.assertEqual(len(ctx.calls), 1)
+        self.assertTrue(any(item["event"] == "action_cache_hit" for item in ctx.trace))
+
+    def test_informational_registration_question_does_not_execute_action(self):
+        ctx = ToolContext("Can I register for NimbusSoft?")
+        result = safe_call("register_for_drive", {"student_id": "P3001", "company": "NimbusSoft"}, ctx)
+        self.assertIn("not given", result["error"])
+        self.assertEqual(ctx.calls, [])
+        self.assertEqual(ctx.trace[-1]["event"], "tool_blocked")
+
+    def test_missing_id_blocks_action_without_backend_call(self):
+        ctx = ToolContext("Register me for NimbusSoft")
+        result = safe_call("register_for_drive", {"company": "NimbusSoft"}, ctx)
+        self.assertIn("Missing required argument", result["error"])
+        self.assertEqual(ctx.calls, [])
+        self.assertEqual(ctx.trace[-1]["event"], "tool_blocked")
 
     def test_agent_builds_source_from_actual_tool(self):
         replies = iter([

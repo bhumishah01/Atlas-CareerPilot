@@ -12,6 +12,10 @@ Gemini is used automatically when `GEMINI_API_KEY` is set. The key is read
 only from the environment and must never be committed. OpenAI remains an
 optional provider when only `OPENAI_API_KEY` is available.
 
+The tool layer keeps an internal decision trace for development and viva
+demonstration. It records tool attempts, blocked calls, cache hits, arguments,
+and returned values without changing the examiner-required result schema.
+
 Optional model override:
 
 ```bash

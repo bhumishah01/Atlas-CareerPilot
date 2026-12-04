@@ -1,4 +1,5 @@
 import inspect
+import time
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -22,6 +23,13 @@ class ToolContext:
     query: str
     calls: list[dict[str, Any]] = field(default_factory=list)
     action_cache: dict[tuple[str, tuple[tuple[str, str], ...]], dict] = field(default_factory=dict)
+    # Internal audit trail. It is deliberately not added to the examiner's
+    # required output JSON, but makes every decision and blocked action
+    # inspectable during development and the viva.
+    trace: list[dict[str, Any]] = field(default_factory=list)
+
+    def record(self, event: str, **details: Any) -> None:
+        self.trace.append({"event": event, "timestamp": time.time(), **details})
 
 
 def _schema_for(name: str) -> dict | None:
@@ -52,9 +60,12 @@ def _id_in_query(value: str, query: str) -> bool:
 
 
 def safe_call(name: str, args: dict, ctx: ToolContext) -> dict:
+    ctx.record("tool_attempt", name=name, args=args or {})
     fn = getattr(tools_stub, name, None)
     if not callable(fn):
-        return {"error": f"Tool {name} is not available."}
+        result = {"error": f"Tool {name} is not available."}
+        ctx.record("tool_blocked", name=name, reason=result["error"])
+        return result
     signature = inspect.signature(fn)
     clean = {}
     for key, parameter in signature.parameters.items():
@@ -62,18 +73,25 @@ def safe_call(name: str, args: dict, ctx: ToolContext) -> dict:
             clean[key] = str(args[key]).strip()
     for required, parameter in signature.parameters.items():
         if parameter.default is inspect.Parameter.empty and not clean.get(required):
-            return {"error": f"Missing required argument: {required}."}
+            result = {"error": f"Missing required argument: {required}."}
+            ctx.record("tool_blocked", name=name, reason=result["error"])
+            return result
     for key in ["student_id", "ticket_id"]:
         if key in clean and not _id_in_query(clean[key], ctx.query):
-            return {"error": f"{key} was not given by the user. Ask the user for it."}
+            result = {"error": f"{key} was not given by the user. Ask the user for it."}
+            ctx.record("tool_blocked", name=name, reason=result["error"])
+            return result
     cache_key = (name, tuple(sorted(clean.items())))
     if name in ACTION_TOOLS and cache_key in ctx.action_cache:
-        return ctx.action_cache[cache_key]
+        result = ctx.action_cache[cache_key]
+        ctx.record("action_cache_hit", name=name, args=clean, result=result)
+        return result
     try:
         output = fn(**clean)
     except Exception as exc:
         output = {"error": f"Tool error: {type(exc).__name__}: {exc}"}
     ctx.calls.append({"name": name, "args": clean, "result": output})
+    ctx.record("tool_result", name=name, args=clean, result=output, success="error" not in output and output.get("success", True) is not False)
     if name in ACTION_TOOLS:
         ctx.action_cache[cache_key] = output
     return output
