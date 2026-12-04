@@ -45,13 +45,33 @@ def _openai_chat(system: str, messages: list[dict], tools: list[dict]) -> dict:
 
 
 def _gemini_tools(openai_tools: list[dict]) -> list[dict]:
+    def gemini_parameters(schema: dict) -> dict:
+        """Convert our OpenAI-compatible JSON schema to Gemini's subset."""
+        converted = {}
+        for key, value in schema.items():
+            # Gemini's generateContent function declarations reject this
+            # OpenAI-only keyword. The remaining JSON-schema fields used by
+            # this project are supported and should be preserved.
+            if key == "additionalProperties":
+                continue
+            if key == "properties" and isinstance(value, dict):
+                converted[key] = {
+                    name: gemini_parameters(spec) if isinstance(spec, dict) else spec
+                    for name, spec in value.items()
+                }
+            elif key == "items" and isinstance(value, dict):
+                converted[key] = gemini_parameters(value)
+            else:
+                converted[key] = value
+        return converted
+
     declarations = []
     for item in openai_tools:
         fn = item.get("function", {})
         declarations.append({
             "name": fn.get("name"),
             "description": fn.get("description", ""),
-            "parameters": fn.get("parameters", {"type": "object", "properties": {}}),
+            "parameters": gemini_parameters(fn.get("parameters", {"type": "object", "properties": {}})),
         })
     return [{"functionDeclarations": declarations}]
 
