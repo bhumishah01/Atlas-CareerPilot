@@ -3,6 +3,7 @@ __pycache__/
 .env
 eval_results.json
 results.json
+trace.json
 *.log
 docs.rar
 starter_run.py

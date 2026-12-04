@@ -1,5 +1,6 @@
 import json
 import re
+import time
 from pathlib import Path
 
 from llm import LLMUnavailable, chat
@@ -68,15 +69,23 @@ def _fallback(query: str, exc: Exception) -> dict:
     }
 
 
-def answer_query(query: str, root: Path | None = None) -> dict:
+def _emit_trace(sink: list[dict] | None, query: str, ctx: ToolContext, started: float, llm_calls: int) -> None:
+    if sink is not None:
+        sink.append({"query": str(query), "steps": ctx.trace, "latency_ms": round((time.perf_counter() - started) * 1000), "llm_calls": llm_calls})
+
+
+def answer_query(query: str, root: Path | None = None, trace_sink: list[dict] | None = None) -> dict:
     root = root or Path(__file__).resolve().parent
+    started = time.perf_counter()
     docs = load_docs(root)
     ctx = ToolContext(query=str(query))
     system = build_system_prompt(docs)
     messages = [{"role": "user", "content": str(query)}]
     tool_defs = schemas() + [FINAL_ANSWER_SCHEMA]
+    llm_calls = 0
     try:
         for step in range(8):
+            llm_calls += 1
             response = chat(system, messages, tool_defs)
             calls = response["tool_calls"]
             if not calls:
@@ -91,8 +100,10 @@ def answer_query(query: str, root: Path | None = None) -> dict:
             for call in calls:
                 if call["name"] == "final_answer":
                     final = _validated_final(call["args"])
+                    ctx.record("final_answer", used_docs=final["used_docs"], used_tools=final["used_tools"])
                     answer = final["answer"]
                     reasoning = final["reasoning"]
+                    _emit_trace(trace_sink, query, ctx, started, llm_calls)
                     return {"query": str(query), "answer": answer, "source": _source(final, docs, ctx), "confidence_or_reasoning": reasoning}
                 if call["name"] not in {item["function"]["name"] for item in tool_defs}:
                     tool_result = {"error": f"Unknown tool: {call['name']}"}
@@ -110,8 +121,14 @@ def answer_query(query: str, root: Path | None = None) -> dict:
             messages.append({"role": "assistant", "tool_calls": assistant_calls})
             for call, tool_result in tool_results:
                 messages.append({"role": "tool", "tool_call_id": call["id"], "name": call["name"], "content": json.dumps(tool_result, ensure_ascii=False)})
-        return _fallback(str(query), RuntimeError("agent step cap reached"))
+        result = _fallback(str(query), RuntimeError("agent step cap reached"))
+        _emit_trace(trace_sink, query, ctx, started, llm_calls)
+        return result
     except LLMUnavailable as exc:
-        return _fallback(str(query), exc)
+        result = _fallback(str(query), exc)
+        _emit_trace(trace_sink, query, ctx, started, llm_calls)
+        return result
     except Exception as exc:
-        return _fallback(str(query), exc)
+        result = _fallback(str(query), exc)
+        _emit_trace(trace_sink, query, ctx, started, llm_calls)
+        return result

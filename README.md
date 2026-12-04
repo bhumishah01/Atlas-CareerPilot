@@ -38,3 +38,17 @@ python3 web_app.py
 
 Then open http://127.0.0.1:8000. The browser demo calls the same `answer_query`
 agent and does not bypass grounding, tool guards, or output validation.
+
+## Offline oral-exam replay
+
+After generating real outputs, build the deterministic replay page:
+
+```bash
+python3 run.py --queries queries.json --out results.json --trace-out trace.json
+python3 eval.py
+python3 replay/build_replay.py
+open replay/replay.html
+```
+
+The replay is a self-contained HTML file. It never calls the LLM, tools, or
+network and can be opened with Wi-Fi disabled.
