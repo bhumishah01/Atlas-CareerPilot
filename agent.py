@@ -83,6 +83,11 @@ def answer_query(query: str, root: Path | None = None) -> dict:
                 messages.append({"role": "assistant", "content": response["text"]})
                 messages.append({"role": "user", "content": "You must call final_answer with the required schema. Do not answer in plain text."})
                 continue
+            # Preserve a multi-call model turn as one assistant message. This
+            # is required by Gemini and is also the correct OpenAI tool-call
+            # history shape. Execute each call locally, then return results.
+            tool_results = []
+            assistant_calls = []
             for call in calls:
                 if call["name"] == "final_answer":
                     final = _validated_final(call["args"])
@@ -98,11 +103,12 @@ def answer_query(query: str, root: Path | None = None) -> dict:
                     "type": "function",
                     "function": {"name": call["name"], "arguments": json.dumps(call.get("args", {}))},
                 }
-                # Gemini 3.x requires this metadata to be echoed when the
-                # model's function call is included in the next turn.
                 if call.get("thought_signature"):
                     tool_call["thought_signature"] = call["thought_signature"]
-                messages.append({"role": "assistant", "tool_calls": [tool_call]})
+                assistant_calls.append(tool_call)
+                tool_results.append((call, tool_result))
+            messages.append({"role": "assistant", "tool_calls": assistant_calls})
+            for call, tool_result in tool_results:
                 messages.append({"role": "tool", "tool_call_id": call["id"], "name": call["name"], "content": json.dumps(tool_result, ensure_ascii=False)})
         return _fallback(str(query), RuntimeError("agent step cap reached"))
     except LLMUnavailable as exc:
