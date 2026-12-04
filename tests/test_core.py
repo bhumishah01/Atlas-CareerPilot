@@ -95,6 +95,38 @@ class CoreTests(unittest.TestCase):
         self.assertEqual(result["source"], "none")
         self.assertEqual(result["query"], "What are the support hours?")
 
+    def test_agent_nudges_plain_text_then_finishes(self):
+        responses = iter([
+            {"text": "The support hours are in the documents.", "tool_calls": []},
+            {"text": "", "tool_calls": [{"id": "final", "name": "final_answer", "args": {
+                "answer": "Support is Monday to Friday, 10 AM to 5 PM.",
+                "used_docs": ["support_hours.txt"], "used_tools": [],
+                "reasoning": "Used the support-hours policy.",
+                "needs_clarification": False, "no_answer": False,
+            }}]},
+        ])
+        old = agent.chat
+        agent.chat = lambda *args, **kwargs: next(responses)
+        try:
+            result = agent.answer_query("What are the support hours?")
+        finally:
+            agent.chat = old
+        self.assertEqual(result["source"], "document: support_hours.txt")
+
+    def test_agent_step_cap_is_bounded(self):
+        calls = []
+        old = agent.chat
+        def endless(*args, **kwargs):
+            calls.append(1)
+            return {"text": "still thinking", "tool_calls": []}
+        agent.chat = endless
+        try:
+            result = agent.answer_query("What are the support hours?")
+        finally:
+            agent.chat = old
+        self.assertEqual(len(calls), 8)
+        self.assertEqual(result["source"], "none")
+
 
 if __name__ == "__main__":
     unittest.main()
