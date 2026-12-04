@@ -6,10 +6,28 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 import agent
+from prompts import FINAL_ANSWER_SCHEMA, build_system_prompt, load_docs
 from tools import ToolContext, safe_call
 
 
 class CoreTests(unittest.TestCase):
+    def test_all_policy_documents_are_in_prompt(self):
+        docs = load_docs(ROOT)
+        prompt = build_system_prompt(docs)
+        self.assertEqual(len(docs), 14)
+        for filename, text in docs.items():
+            self.assertIn(f"=== DOCUMENT: {filename} ===", prompt)
+            self.assertIn(text[:30], prompt)
+        self.assertIn("Never invent facts", prompt)
+        self.assertIn("Informational questions must not call action tools", prompt)
+
+    def test_final_answer_schema_is_strict(self):
+        function = FINAL_ANSWER_SCHEMA["function"]
+        self.assertEqual(function["name"], "final_answer")
+        required = set(function["parameters"]["required"])
+        self.assertTrue({"answer", "used_docs", "used_tools", "reasoning", "needs_clarification", "no_answer"} <= required)
+        self.assertFalse(function["parameters"]["additionalProperties"])
+
     def test_id_guard_blocks_fabricated_id(self):
         ctx = ToolContext("Am I eligible?")
         result = safe_call("check_eligibility", {"student_id": "P3001"}, ctx)
