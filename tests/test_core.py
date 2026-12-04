@@ -81,6 +81,22 @@ class CoreTests(unittest.TestCase):
         }
         self.assertEqual(agent._source(final, {"placement_eligibility.txt": "x"}, ctx), "document: placement_eligibility.txt + tool: check_eligibility")
 
+    def test_clarification_and_no_answer_force_none_source(self):
+        ctx = ToolContext("Can I register?")
+        clarification = {"used_docs": ["support_hours.txt"], "used_tools": [], "needs_clarification": True, "no_answer": False}
+        no_answer = {"used_docs": ["support_hours.txt"], "used_tools": [], "needs_clarification": False, "no_answer": True}
+        docs = {"support_hours.txt": "x"}
+        self.assertEqual(agent._source(clarification, docs, ctx), "none")
+        self.assertEqual(agent._source(no_answer, docs, ctx), "none")
+
+    def test_validated_final_normalizes_text_fields(self):
+        final = agent._validated_final({
+            "answer": "  answer  ", "used_docs": ["x"], "used_tools": [],
+            "reasoning": "  reason  ", "needs_clarification": False, "no_answer": False,
+        })
+        self.assertEqual(final["answer"], "answer")
+        self.assertEqual(final["reasoning"], "reason")
+
     def test_final_answer_validation_rejects_bad_shape(self):
         with self.assertRaises(ValueError):
             agent._validated_final({"answer": "", "reasoning": "x", "used_docs": [], "used_tools": [], "needs_clarification": False, "no_answer": False})
