@@ -90,7 +90,9 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:  # noqa: N802
         if self.path == "/":
-            self._send(200, HTML.encode("utf-8"), "text/html; charset=utf-8")
+            ui_path = Path(__file__).resolve().parent / "ui.html"
+            page = ui_path.read_text(encoding="utf-8") if ui_path.exists() else HTML
+            self._send(200, page.encode("utf-8"), "text/html; charset=utf-8")
         elif self.path == "/api/docs":
             docs = sorted(load_docs(Path(__file__).resolve().parent))
             self._send(200, json.dumps(docs).encode("utf-8"), "application/json")
