@@ -59,6 +59,42 @@ class CoreTests(unittest.TestCase):
             agent.chat = old
         self.assertEqual(result["source"], "tool: check_eligibility")
 
+    def test_missing_required_argument_does_not_call_tool(self):
+        ctx = ToolContext("Register me for NimbusSoft")
+        result = safe_call("register_for_drive", {"company": "NimbusSoft"}, ctx)
+        self.assertIn("Missing required argument", result["error"])
+        self.assertEqual(ctx.calls, [])
+
+    def test_unknown_tool_is_safe(self):
+        ctx = ToolContext("test")
+        result = safe_call("does_not_exist", {}, ctx)
+        self.assertIn("not available", result["error"])
+
+    def test_source_drops_hallucinated_doc_and_failed_tool(self):
+        ctx = ToolContext("My ID is P3003")
+        safe_call("check_eligibility", {"student_id": "P3003"}, ctx)
+        final = {
+            "used_docs": ["invented.txt", "placement_eligibility.txt"],
+            "used_tools": ["check_eligibility", "check_drive_status"],
+            "needs_clarification": False,
+            "no_answer": False,
+        }
+        self.assertEqual(agent._source(final, {"placement_eligibility.txt": "x"}, ctx), "document: placement_eligibility.txt + tool: check_eligibility")
+
+    def test_final_answer_validation_rejects_bad_shape(self):
+        with self.assertRaises(ValueError):
+            agent._validated_final({"answer": "", "reasoning": "x", "used_docs": [], "used_tools": [], "needs_clarification": False, "no_answer": False})
+
+    def test_agent_fallback_without_provider_does_not_crash(self):
+        old = agent.chat
+        agent.chat = lambda *args, **kwargs: (_ for _ in ()).throw(agent.LLMUnavailable("missing key"))
+        try:
+            result = agent.answer_query("What are the support hours?")
+        finally:
+            agent.chat = old
+        self.assertEqual(result["source"], "none")
+        self.assertEqual(result["query"], "What are the support hours?")
+
 
 if __name__ == "__main__":
     unittest.main()

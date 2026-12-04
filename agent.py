@@ -36,6 +36,29 @@ def _source(final: dict, docs: dict, ctx: ToolContext) -> str:
     return " + ".join(parts) if parts else "none"
 
 
+def _validated_final(raw: dict) -> dict:
+    if not isinstance(raw, dict):
+        raise ValueError("final_answer arguments must be an object")
+    answer = _clean_text(raw.get("answer"))
+    reasoning = _clean_text(raw.get("reasoning"))
+    used_docs = raw.get("used_docs", [])
+    used_tools = raw.get("used_tools", [])
+    if not answer or not reasoning:
+        raise ValueError("final_answer requires non-empty answer and reasoning")
+    if not isinstance(used_docs, list) or not isinstance(used_tools, list):
+        raise ValueError("used_docs and used_tools must be lists")
+    if not isinstance(raw.get("needs_clarification"), bool) or not isinstance(raw.get("no_answer"), bool):
+        raise ValueError("needs_clarification and no_answer must be booleans")
+    return {
+        "answer": answer,
+        "used_docs": [str(item) for item in used_docs],
+        "used_tools": [str(item) for item in used_tools],
+        "reasoning": reasoning,
+        "needs_clarification": raw["needs_clarification"],
+        "no_answer": raw["no_answer"],
+    }
+
+
 def _fallback(query: str, exc: Exception) -> dict:
     return {
         "query": query,
@@ -62,9 +85,9 @@ def answer_query(query: str, root: Path | None = None) -> dict:
                 continue
             for call in calls:
                 if call["name"] == "final_answer":
-                    final = call["args"]
-                    answer = _clean_text(final.get("answer")) or "I cannot provide a grounded answer from the supplied sources."
-                    reasoning = _clean_text(final.get("reasoning")) or "Answer derived from the supplied documents and tools."
+                    final = _validated_final(call["args"])
+                    answer = final["answer"]
+                    reasoning = final["reasoning"]
                     return {"query": str(query), "answer": answer, "source": _source(final, docs, ctx), "confidence_or_reasoning": reasoning}
                 if call["name"] not in {item["function"]["name"] for item in tool_defs}:
                     tool_result = {"error": f"Unknown tool: {call['name']}"}
