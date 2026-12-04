@@ -4,3 +4,6 @@ __pycache__/
 eval_results.json
 results.json
 *.log
+docs.rar
+starter_run.py
+writeup.md
