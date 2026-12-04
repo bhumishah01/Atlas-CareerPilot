@@ -93,7 +93,16 @@ def answer_query(query: str, root: Path | None = None) -> dict:
                     tool_result = {"error": f"Unknown tool: {call['name']}"}
                 else:
                     tool_result = safe_call(call["name"], call.get("args", {}), ctx)
-                messages.append({"role": "assistant", "tool_calls": [{"id": call["id"], "type": "function", "function": {"name": call["name"], "arguments": json.dumps(call.get("args", {}))}}]})
+                tool_call = {
+                    "id": call["id"],
+                    "type": "function",
+                    "function": {"name": call["name"], "arguments": json.dumps(call.get("args", {}))},
+                }
+                # Gemini 3.x requires this metadata to be echoed when the
+                # model's function call is included in the next turn.
+                if call.get("thought_signature"):
+                    tool_call["thought_signature"] = call["thought_signature"]
+                messages.append({"role": "assistant", "tool_calls": [tool_call]})
                 messages.append({"role": "tool", "tool_call_id": call["id"], "name": call["name"], "content": json.dumps(tool_result, ensure_ascii=False)})
         return _fallback(str(query), RuntimeError("agent step cap reached"))
     except LLMUnavailable as exc:

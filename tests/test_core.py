@@ -6,11 +6,22 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 import agent
+import llm
 from prompts import FINAL_ANSWER_SCHEMA, build_system_prompt, load_docs
 from tools import ToolContext, safe_call
 
 
 class CoreTests(unittest.TestCase):
+    def test_gemini_tool_history_preserves_thought_signature(self):
+        contents = llm._gemini_contents([{
+            "role": "assistant",
+            "tool_calls": [{
+                "id": "call-1", "thought_signature": "sig-1",
+                "function": {"name": "check_drive_status", "arguments": '{"company":"NimbusSoft"}'},
+            }],
+        }])
+        self.assertEqual(contents[0]["parts"][0]["thoughtSignature"], "sig-1")
+
     def test_all_policy_documents_are_in_prompt(self):
         docs = load_docs(ROOT)
         prompt = build_system_prompt(docs)
