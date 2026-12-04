@@ -79,7 +79,7 @@ def build(source: Path = SOURCE, output: Path = OUTPUT, title: str = "Atlas Care
             if first_title:
                 story.append(Spacer(1, 35))
                 story.append(Paragraph(paragraph_text(line[2:]), styles["Cover"]))
-                subtitle = "Project Report and Viva Explanation Guide" if "Professor Report" in title else "End-Term Oral Examination Revision Guide"
+                subtitle = "Project Report and Viva Explanation Guide" if ("Professor Report" in title or "Architecture and Viva" in title) else "End-Term Oral Examination Revision Guide"
                 story.append(Paragraph(subtitle, styles["Subtitle"]))
                 first_title = False
             else:
@@ -105,7 +105,7 @@ def build(source: Path = SOURCE, output: Path = OUTPUT, title: str = "Atlas Care
         canvas.line(18 * mm, 12 * mm, A4[0] - 18 * mm, 12 * mm)
         canvas.setFont("Helvetica", 7)
         canvas.setFillColor(colors.HexColor("#65768a"))
-        footer_label = "Atlas CareerPilot · Professor Report" if "Professor Report" in title else "Atlas CareerPilot · Viva Revision Guide"
+        footer_label = "Atlas CareerPilot · Professor Report" if ("Professor Report" in title or "Architecture and Viva" in title) else "Atlas CareerPilot · Viva Revision Guide"
         canvas.drawString(18 * mm, 7 * mm, footer_label)
         canvas.drawRightString(A4[0] - 18 * mm, 7 * mm, f"Page {document.page}")
         canvas.restoreState()
