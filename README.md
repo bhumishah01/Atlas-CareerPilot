@@ -4,14 +4,21 @@
 
 ```bash
 python -m pip install -r requirements.txt
-export OPENAI_API_KEY="..."
+export GEMINI_API_KEY="..."
 python run.py --queries queries.json --out results.json
 ```
+
+Gemini is used automatically when `GEMINI_API_KEY` is set. The key is read
+only from the environment and must never be committed. OpenAI remains an
+optional provider when only `OPENAI_API_KEY` is available.
 
 Optional model override:
 
 ```bash
 export MODEL_NAME="gpt-4o-mini"
 ```
+
+For Gemini, the default is `gemini-2.5-flash`; override it with
+`MODEL_NAME` if required.
 
 The project must be run from its own folder, which contains `docs/` and the examiner-provided `tools_stub.py`.
