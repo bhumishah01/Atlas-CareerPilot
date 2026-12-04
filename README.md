@@ -22,7 +22,7 @@ Optional model override:
 export MODEL_NAME="gpt-4o-mini"
 ```
 
-For Gemini, the default is `gemini-2.5-flash`; override it with
+For Gemini, the default is `gemini-3.5-flash-lite`; override it with
 `MODEL_NAME` if required.
 
 The project must be run from its own folder, which contains `docs/` and the examiner-provided `tools_stub.py`.

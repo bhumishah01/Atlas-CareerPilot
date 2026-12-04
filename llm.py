@@ -111,7 +111,7 @@ def _gemini_chat(system: str, messages: list[dict], tools: list[dict]) -> dict:
     key = os.getenv("GEMINI_API_KEY")
     if not key:
         raise LLMUnavailable("GEMINI_API_KEY is not set.")
-    model = os.getenv("MODEL_NAME", "gemini-2.5-flash")
+    model = os.getenv("MODEL_NAME", "gemini-3.5-flash-lite")
     payload = {
         "systemInstruction": {"parts": [{"text": system}]},
         "contents": _gemini_contents(messages),
