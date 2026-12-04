@@ -20,6 +20,7 @@ def build_system_prompt(docs: dict[str, str]) -> str:
         "Informational questions must not call action tools. Call register/withdraw/raise_ticket only when explicitly commanded and all required arguments are present.",
         "If required information is missing, ask a specific clarification question and set needs_clarification=true.",
         "If the supplied documents and tools cannot answer the question, set no_answer=true and say so plainly.",
+        "A document is evidence only when it states the requested fact. Do not cite a document merely because the fact is absent from it; for an unsupported fact, set no_answer=true, leave used_docs empty, and use source none.",
         "For a partial answer, answer only the supported part and state what is unavailable.",
         "Always finish by calling final_answer. Keep the student-facing answer concise and grounded.",
         "The final_answer fields used_docs and used_tools must list only evidence actually used.",
