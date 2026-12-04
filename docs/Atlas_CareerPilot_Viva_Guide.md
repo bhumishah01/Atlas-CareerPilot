@@ -190,6 +190,98 @@ Can I register?
 
 Ask for the missing student ID and company/drive. Do not call registration.
 
+## Three demo scenarios
+
+### 1. Document lookup
+
+Example:
+
+```text
+What are the basic eligibility rules to sit for placements?
+```
+
+The assistant identifies this as a static policy question, reads the relevant policy document, does not call a backend tool, and returns a document source such as:
+
+```text
+document: placement_eligibility.txt
+```
+
+### 2. Live tool calling
+
+Example:
+
+```text
+What is the status of the NimbusSoft drive?
+```
+
+The assistant identifies that the answer is dynamic, calls `check_drive_status`, uses the returned status, and returns:
+
+```text
+tool: check_drive_status
+```
+
+### 3. Ambiguity handling
+
+Example:
+
+```text
+Can I register?
+```
+
+The query does not provide a student ID, company or drive. The assistant asks a clarification question, does not call an action tool, and returns:
+
+```text
+source: none
+```
+
+This is safer than silently guessing the student or company.
+
+## Code-flow walkthrough
+
+### `run.py`
+
+```text
+Reads queries
+→ calls answer_query()
+→ writes exact JSON output
+```
+
+### `agent.py`
+
+```text
+Loads policies
+→ calls the LLM
+→ handles tool calls
+→ validates final_answer
+→ builds source
+```
+
+### `prompts.py`
+
+```text
+Grounding rules
+→ tool-use rules
+→ final_answer schema
+```
+
+### `tools.py`
+
+```text
+Tool schemas
+→ ID guard
+→ action protection
+→ idempotence
+→ trace logging
+```
+
+### `tools_stub.py`
+
+```text
+The provided backend functions actually execute here.
+```
+
+During the viva, I can show the same three scenarios in the VS Code terminal and then repeat them in the browser interface. The browser is only a presentation layer over the same `answer_query()` path.
+
 ## Hallucination control
 
 The system prevents unsupported answers through:
