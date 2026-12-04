@@ -92,7 +92,12 @@ def _gemini_contents(messages: list[dict]) -> list[dict]:
                     args = json.loads(fn.get("arguments", "{}"))
                 except json.JSONDecodeError:
                     args = {}
-                parts.append({"functionCall": {"name": fn.get("name"), "args": args}})
+                function_part = {"functionCall": {"name": fn.get("name"), "args": args}}
+                # Gemini 3.x requires the thought signature returned with a
+                # function call to be echoed in the next request.
+                if call.get("thought_signature"):
+                    function_part["thoughtSignature"] = call["thought_signature"]
+                parts.append(function_part)
             if parts:
                 contents.append({"role": "model", "parts": parts})
         elif role == "tool":
@@ -146,6 +151,7 @@ def _gemini_chat(system: str, messages: list[dict], tools: list[dict]) -> dict:
                 "id": f"gemini-call-{index}",
                 "name": function_call.get("name", ""),
                 "args": function_call.get("args") or {},
+                "thought_signature": part.get("thoughtSignature"),
             })
     return {"text": text, "tool_calls": calls, "raw": body}
 
@@ -160,6 +166,9 @@ def chat(system: str, messages: list[dict], tools: list[dict]) -> dict:
             return _openai_chat(system, messages, tools)
         except Exception as exc:
             last_error = exc
-            if attempt < 2:
+            # Schema/auth/model errors will not improve through retries and
+            # can unnecessarily consume free-tier quota.
+            permanent = any(token in str(exc) for token in ("API error 400", "API error 401", "API error 403", "API error 404"))
+            if attempt < 2 and not permanent:
                 time.sleep(2 ** attempt)
     raise LLMUnavailable(f"{provider} request failed after retries: {last_error}")
