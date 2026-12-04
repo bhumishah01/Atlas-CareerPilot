@@ -142,6 +142,12 @@ Evaluate answer correctness, exact source match, source-component precision and 
 
 Run the practice Q&A as a regression set and add an independent smoke set covering BrightPay, unknown companies, missing IDs, withdrawal timing, ticket lookups, trick questions, and mixed queries. Adopt an optional grounding verifier or semantic retriever only if an ablation improves grounded correctness without reducing task correctness.
 
+The tool layer also keeps an internal evidence and decision trace for
+development and viva demonstration. It records tool attempts, blocked calls,
+idempotence cache hits, arguments, and backend results. This trace is not added
+to the examiner-required output, so the exact four-key JSON contract remains
+unchanged.
+
 ## 10. Testing and production checklist
 
 - The document loader finds all 14 documents, including nested paths.
