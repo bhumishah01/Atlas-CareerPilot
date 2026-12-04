@@ -5,6 +5,7 @@ the same answer_query() path and does not introduce a web framework dependency.
 """
 
 import json
+import csv
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -96,6 +97,13 @@ class Handler(BaseHTTPRequestHandler):
         elif self.path == "/api/docs":
             docs = sorted(load_docs(Path(__file__).resolve().parent))
             self._send(200, json.dumps(docs).encode("utf-8"), "application/json")
+        elif self.path == "/api/questions":
+            qna_path = Path(__file__).resolve().parent / "qna.csv"
+            questions = []
+            if qna_path.exists():
+                with qna_path.open(encoding="utf-8", newline="") as handle:
+                    questions = [row.get("query", "") for row in csv.DictReader(handle) if row.get("query")]
+            self._send(200, json.dumps(questions, ensure_ascii=False).encode("utf-8"), "application/json")
         else:
             self._send(404, b"Not found", "text/plain; charset=utf-8")
 
